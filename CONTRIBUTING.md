@@ -1,15 +1,15 @@
 # Working on selfchat
 
 These rules apply to every selfchat repository: **selfchat/client** (the
-app), **selfchat/server**, **selfchat/client-releases** (where the app is
-built and published) and **selfchat/server-releases** (where selfchat-server
+app), **selfchat/mailbox-server**, **selfchat/client-releases** (where the app is
+built and published) and **selfchat/mailbox-server-releases** (where selfchat-server
 and its Docker image are built and published).
 
 ## Picking up work
 
 The roadmap is GitHub milestones called phases (Phase 3: Calls, Phase 4:
 Everyday messaging, and so on), with the same names in selfchat/client and
-selfchat/server. Each issue sits in the phase that needs it.
+selfchat/mailbox-server. Each issue sits in the phase that needs it.
 
 - **Assign yourself before you start.** That's how others know it's taken.
   If someone is already assigned, ask them first.
@@ -55,13 +55,13 @@ selfchat/server. Each issue sits in the phase that needs it.
 - Merge only when CI passes. If a check fails, fix it on the branch;
   don't merge around it.
 - Work that needs the other repository: protocol changes land in
-  selfchat/server first (see below). Link the pull requests to each other.
+  selfchat/mailbox-server first (see below). Link the pull requests to each other.
 
 ## Protocol changes
 
-`selfchat-proto` lives in selfchat/server and the app pins it by tag.
+`selfchat-proto` lives in selfchat/mailbox-server and the app pins it by tag.
 
-1. Change `selfchat-proto` in a selfchat/server pull request and bump the
+1. Change `selfchat-proto` in a selfchat/mailbox-server pull request and bump the
    workspace version (`0.4.0` → `0.5.0` for a breaking change).
 2. Merge it, then tag `main`: `git tag -a v0.5.0 -m "selfchat-proto v0.5.0"`.
 3. In selfchat/client, point `selfchat-proto` at the new tag in a pull request.
