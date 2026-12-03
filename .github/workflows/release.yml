@@ -78,12 +78,12 @@ jobs:
           ssh-key: ${{ secrets.APP_DEPLOY_KEY }}
           path: app
 
-      # Read access to the private selfchat/server (selfchat-mailbox),
+      # Read access to the private selfchat/mailbox-server (selfchat-mailbox),
       # selfchat/proto (selfchat-proto) and selfchat/gif-relay
       # (selfchat-gifs). A deploy key opens one repository,
       # so each gets its own host name in an SSH config, and cargo fetches
       # through git.
-      - name: Read access to selfchat/server, selfchat/proto and selfchat/gif-relay
+      - name: Read access to selfchat/mailbox-server, selfchat/proto and selfchat/gif-relay
         shell: bash
         env:
           SERVER_KEY: ${{ secrets.SERVER_DEPLOY_KEY }}
@@ -105,7 +105,7 @@ jobs:
           done
           echo "GIT_SSH_COMMAND=ssh -F $dir/config" >> "$GITHUB_ENV"
           echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-          git config --global url."git@github-server:selfchat/server".insteadOf "https://github.com/selfchat/server"
+          git config --global url."git@github-server:selfchat/mailbox-server".insteadOf "https://github.com/selfchat/mailbox-server"
           git config --global url."git@github-proto:selfchat/proto".insteadOf "https://github.com/selfchat/proto"
           git config --global url."git@github-gif-relay:selfchat/gif-relay".insteadOf "https://github.com/selfchat/gif-relay"
 
