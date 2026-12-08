@@ -1,17 +1,15 @@
-name: Build and publish
+name: Copy a release
 
-# Builds a tagged version of selfchat/client for every platform, signs the
-# updates, and publishes them here with the update feed (latest.json).
+# Releases are built and published in selfchat/client now
+# (.github/workflows/build.yml there). This copies each one here, with
+# its installers, update feed (latest.json) and notes, because apps from
+# before 0.18 check this repository for updates. Once most apps check
+# selfchat/client's feed instead, this repository is archived
+# (selfchat/client#278).
 #
-# Normally automatic: merging a pull request in selfchat/client bumps the
-# version, tags it, and pushes the same tag here, with the release notes as
-# the tag's message. That push starts this workflow.
-#
-# By hand:
-#   gh workflow run release.yml -R selfchat/client-releases -f tag=v0.1.0
-#
-# Test build of any branch, nothing published:
-#   gh workflow run release.yml -R selfchat/client-releases -f tag=my-branch -f publish=false
+# Normally automatic: selfchat/client's build pushes the tag here once the
+# release is public. By hand:
+#   gh workflow run release.yml -R selfchat/client-releases -f tag=v0.18.0
 
 on:
   push:
@@ -19,189 +17,39 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "selfchat/client tag to build, e.g. v0.1.0 (or a branch, for a test build)"
+        description: "selfchat/client release to copy, e.g. v0.18.0"
         required: true
-      publish:
-        description: "Publish a release. Off: build only, to test."
-        type: boolean
-        default: true
 
 permissions:
   contents: write
 
 env:
-  # The selfchat/client tag to build: pushed here, or typed in.
   TAG: ${{ inputs.tag || github.ref_name }}
+  GH_TOKEN: ${{ github.token }}
 
 concurrency:
-  group: release-${{ inputs.tag || github.ref_name }}
+  group: copy-${{ inputs.tag || github.ref_name }}
 
 jobs:
-  build:
-    name: ${{ matrix.name }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Windows
-            runner: windows-latest
-            args: ""
-            # LLVM's linker is several times faster than link.exe.
-            linker: rust-lld.exe
-            # sccache passes rustc one huge command line, which Windows
-            # refuses ("filename or extension is too long"); use the
-            # target cache there instead.
-            no_sccache: true
-          # One universal app for Apple silicon and Intel Macs: one Mac
-          # runner instead of two (they're GitHub's scarcest machines).
-          - name: macOS
-            runner: macos-latest
-            args: "--target universal-apple-darwin"
-            rust_target: aarch64-apple-darwin,x86_64-apple-darwin
-          - name: Linux
-            runner: ubuntu-22.04
-            args: ""
-    runs-on: ${{ matrix.runner }}
-    env:
-      # sccache caches each crate's compile output, so a release only
-      # recompiles what changed, even when Cargo.lock changes.
-      SCCACHE_GHA_ENABLED: ${{ matrix.no_sccache && 'false' || 'true' }}
-      RUSTC_WRAPPER: ${{ !matrix.no_sccache && 'sccache' || '' }}
-      CARGO_INCREMENTAL: "0"
-      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: ${{ matrix.linker || '' }}
-    steps:
-      - name: Check out selfchat/client at ${{ env.TAG }}
-        uses: actions/checkout@v4
-        with:
-          repository: selfchat/client
-          ref: ${{ env.TAG }}
-          ssh-key: ${{ secrets.APP_DEPLOY_KEY }}
-          path: app
-
-      # Read access to the private selfchat/mailbox-server (selfchat-mailbox),
-      # selfchat/proto (selfchat-proto) and selfchat/gif-relay
-      # (selfchat-gifs). A deploy key opens one repository,
-      # so each gets its own host name in an SSH config, and cargo fetches
-      # through git.
-      - name: Read access to selfchat/mailbox-server, selfchat/proto and selfchat/gif-relay
-        shell: bash
-        env:
-          SERVER_KEY: ${{ secrets.SERVER_DEPLOY_KEY }}
-          PROTO_KEY: ${{ secrets.PROTO_DEPLOY_KEY }}
-          GIF_RELAY_KEY: ${{ secrets.GIF_RELAY_DEPLOY_KEY }}
-        run: |
-          umask 077
-          tmp="$RUNNER_TEMP"
-          command -v cygpath >/dev/null && tmp="$(cygpath -m "$RUNNER_TEMP")"
-          dir="$tmp/private-ssh"
-          mkdir -p "$dir"
-          printf '%s\n' "$SERVER_KEY" > "$dir/server"
-          printf '%s\n' "$PROTO_KEY" > "$dir/proto"
-          printf '%s\n' "$GIF_RELAY_KEY" > "$dir/gif-relay"
-          # GitHub's published SSH host key.
-          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$dir/known_hosts"
-          for repo in server proto gif-relay; do
-            printf 'Host github-%s\n  HostName github.com\n  User git\n  IdentityFile %s/%s\n  IdentitiesOnly yes\n  UserKnownHostsFile %s/known_hosts\n  HostKeyAlias github.com\n  StrictHostKeyChecking yes\n' "$repo" "$dir" "$repo" "$dir" >> "$dir/config"
-          done
-          echo "GIT_SSH_COMMAND=ssh -F $dir/config" >> "$GITHUB_ENV"
-          echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
-          git config --global url."git@github-server:selfchat/mailbox-server".insteadOf "https://github.com/selfchat/mailbox-server"
-          git config --global url."git@github-proto:selfchat/proto".insteadOf "https://github.com/selfchat/proto"
-          git config --global url."git@github-gif-relay:selfchat/gif-relay".insteadOf "https://github.com/selfchat/gif-relay"
-
-      - name: Linux packages
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev libssl-dev libasound2-dev
-
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: app/package.json
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: app/pnpm-lock.yaml
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.rust_target }}
-      - uses: mozilla-actions/sccache-action@v0.0.9
-        if: ${{ !matrix.no_sccache }}
-      # Downloaded crates, plus compiled output where sccache isn't used.
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: app
-          # The platform's name: the Mac's targets have a comma, which a cache key can't.
-          key: ${{ matrix.name }}
-          cache-targets: ${{ matrix.no_sccache && 'true' || 'false' }}
-
-      - run: pnpm install --frozen-lockfile
-        working-directory: app
-
-      - name: Build only (test build)
-        if: ${{ github.event_name != 'push' && !inputs.publish }}
-        uses: tauri-apps/tauri-action@v0
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          OPENSSL_SRC_PERL: ${{ runner.os == 'Windows' && 'C:\Strawberry\perl\bin\perl.exe' || 'perl' }}
-          # A GIF key built into the app, so GIFs work without setting one up.
-          # With no secret, it's empty and left out.
-          SELFCHAT_KLIPY_KEY: ${{ secrets.SELFCHAT_KLIPY_KEY }}
-        with:
-          projectPath: app
-          args: ${{ matrix.args }}
-
-      - name: Build, sign and upload
-        if: ${{ github.event_name == 'push' || inputs.publish }}
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          # OpenSSL (for SQLCipher) is built from source; use Strawberry Perl on Windows.
-          OPENSSL_SRC_PERL: ${{ runner.os == 'Windows' && 'C:\Strawberry\perl\bin\perl.exe' || 'perl' }}
-          # A GIF key built into the app, so GIFs work without setting one up.
-          # With no secret, it's empty and left out.
-          SELFCHAT_KLIPY_KEY: ${{ secrets.SELFCHAT_KLIPY_KEY }}
-        with:
-          projectPath: app
-          tagName: ${{ env.TAG }}
-          releaseName: selfchat ${{ env.TAG }}
-          releaseBody: |
-            Install it, pick a name, and send a friend your link. Already have selfchat? It updates itself.
-
-            See the [README](https://github.com/selfchat/client-releases#first-launch) for first-launch notes on Windows and Mac.
-          releaseDraft: true
-          includeUpdaterJson: true
-          args: ${{ matrix.args }}
-
-      - name: Compile cache hits
-        if: ${{ always() && !matrix.no_sccache }}
-        run: sccache --show-stats
-
-  publish:
-    name: Publish
-    needs: build
-    if: ${{ github.event_name == 'push' || inputs.publish }}
+  copy:
+    name: Copy from selfchat/client
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      REPO: ${{ github.repository }}
     steps:
-      - name: Release notes from the tag's message
+      - name: Download the release
         run: |
           set -euo pipefail
-          ref=$(gh api "repos/$REPO/git/ref/tags/$TAG" --jq '.object.type + " " + .object.sha' 2>/dev/null || true)
-          if [ "${ref%% *}" = "tag" ]; then
-            gh api "repos/$REPO/git/tags/${ref#* }" --jq .message > notes.md
-            {
-              echo
-              echo "---"
-              echo "Already have selfchat? It updates itself. New here? See the [README](https://github.com/selfchat/client-releases#first-launch) for first-launch notes on Windows and Mac."
-            } >> notes.md
-            gh release edit "$TAG" -R "$REPO" --notes-file notes.md
+          mkdir files
+          gh release download "$TAG" -R selfchat/client -D files
+          gh release view "$TAG" -R selfchat/client --json body --jq .body > notes.md
+          ls -l files
+
+      - name: Publish it here, as the latest release
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" files/* -R "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md --draft=false --latest
+          else
+            gh release create "$TAG" files/* -R "$GITHUB_REPOSITORY" \
+              --verify-tag --title "selfchat $TAG" --notes-file notes.md --latest
           fi
-      - name: Make the release public, so apps see the update
-        run: gh release edit "$TAG" -R "$REPO" --draft=false --latest

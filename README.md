@@ -3,16 +3,11 @@
 Private chats, calls and communities, end-to-end encrypted, with no
 account, no phone number and nobody in the middle.
 
-**[Download the latest version](https://github.com/selfchat/client-releases/releases/latest)**
-
-| Your computer | Download |
-| --- | --- |
-| Windows 10 or 11 | `selfchat_x.y.z_x64-setup.exe` |
-| Mac (Apple silicon or Intel) | `selfchat_x.y.z_universal.dmg` |
-| Linux | `selfchat_x.y.z_amd64.AppImage`, or the `.deb` |
-
-Once installed, selfchat updates itself. Every update is signed, and the app
-checks the signature before installing it.
+selfchat's downloads have moved to
+**[selfchat/client's releases page](https://github.com/selfchat/client/releases/latest)**.
+This repository keeps a copy of each release for apps from before 0.18,
+which look for updates here. It will be archived once most apps have
+updated.
 
 ## First launch
 
@@ -36,11 +31,12 @@ offline, a mailbox holds them until you're back.
 
 ## About this repository
 
-This repository holds the installers and the update feed (`latest.json`).
-selfchat is open source: the app's source is in
-[selfchat/client](https://github.com/selfchat/client), and every download
-here is built from it by [GitHub Actions](.github/workflows/release.yml), so
-each one comes from a recorded build of public code.
+This repository holds copies of the installers and the update feed
+(`latest.json`). They're built from the source in
+[selfchat/client](https://github.com/selfchat/client) by its
+[build](https://github.com/selfchat/client/blob/main/.github/workflows/build.yml),
+published there, and [copied here](.github/workflows/release.yml)
+unchanged.
 
 Found a problem? Open an issue in
 [selfchat/client](https://github.com/selfchat/client/issues).
