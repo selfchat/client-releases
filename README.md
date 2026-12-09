@@ -5,7 +5,7 @@ account, no phone number and nobody in the middle.
 
 selfchat's downloads have moved to
 **[selfchat/client's releases page](https://github.com/selfchat/client/releases/latest)**.
-This repository keeps a copy of each release for apps from before 0.18,
+This repository keeps a copy of each release for apps from before 0.18.1,
 which look for updates here. It will be archived once most apps have
 updated.
 

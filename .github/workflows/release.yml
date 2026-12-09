@@ -3,13 +3,13 @@ name: Copy a release
 # Releases are built and published in selfchat/client now
 # (.github/workflows/build.yml there). This copies each one here, with
 # its installers, update feed (latest.json) and notes, because apps from
-# before 0.18 check this repository for updates. Once most apps check
+# before 0.18.1 check this repository for updates. Once most apps check
 # selfchat/client's feed instead, this repository is archived
 # (selfchat/client#278).
 #
 # Normally automatic: selfchat/client's build pushes the tag here once the
 # release is public. By hand:
-#   gh workflow run release.yml -R selfchat/client-releases -f tag=v0.18.0
+#   gh workflow run release.yml -R selfchat/client-releases -f tag=v0.18.1
 
 on:
   push:
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "selfchat/client release to copy, e.g. v0.18.0"
+        description: "selfchat/client release to copy, e.g. v0.18.1"
         required: true
 
 permissions:
