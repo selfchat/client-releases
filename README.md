@@ -5,9 +5,8 @@ account, no phone number and nobody in the middle.
 
 selfchat's downloads have moved to
 **[selfchat/client's releases page](https://github.com/selfchat/client/releases/latest)**.
-This repository keeps a copy of each release for apps from before 0.18.1,
-which look for updates here. It will be archived once most apps have
-updated.
+This repository is archived. Its last release, 0.22.0, stays here so apps
+from before 0.18.1 can update to a version that checks the new place.
 
 ## First launch
 
@@ -51,4 +50,3 @@ Found a problem? Open an issue in
 | [community-server](https://github.com/selfchat/community-server) | The community server |
 | [gif-relay](https://github.com/selfchat/gif-relay) | The GIF relay |
 | [website](https://github.com/selfchat/website) | The landing page and guides |
-| [client-releases](https://github.com/selfchat/client-releases), [mailbox-server-releases](https://github.com/selfchat/mailbox-server-releases), [community-server-releases](https://github.com/selfchat/community-server-releases) | Downloads, built from the source by GitHub Actions (you are here) |
